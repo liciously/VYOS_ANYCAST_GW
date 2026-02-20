@@ -1,0 +1,81 @@
+#identity
+set system host-name 'VYOS-01'
+set interfaces ethernet eth0 address '10.253.14.209/24'
+set interfaces ethernet eth0 description 'MANAGEMENT'
+set service ssh port '22'
+
+#vxlan tunnel VTEP
+# VNI 1000 Tunnel
+set interfaces vxlan vxlan10 source-address '10.253.14.209'
+set interfaces vxlan vxlan10 vni '1000'
+set interfaces vxlan vxlan10 port '4789'
+set interfaces vxlan vxlan10 mtu '1450'
+
+# VNI 2000 Tunnel
+set interfaces vxlan vxlan20 source-address '10.253.14.209'
+set interfaces vxlan vxlan20 vni '2000'
+set interfaces vxlan vxlan20 port '4789'
+set interfaces vxlan vxlan20 mtu '1450'
+
+# VNI 3000 Tunnel
+set interfaces vxlan vxlan30 source-address '10.253.14.209'
+set interfaces vxlan vxlan30 vni '3000'
+set interfaces vxlan vxlan30 port '4789'
+set interfaces vxlan vxlan30 mtu '1450'
+
+#anycast GW
+# VLAN 61 Bridge
+set interfaces bridge br0 address '192.168.61.1/24'
+set interfaces bridge br0 mac '00:00:5e:00:01:01'
+set interfaces bridge br0 mtu '1450'
+set interfaces bridge br0 member interface eth1
+set interfaces bridge br0 member interface vxlan10
+
+# VLAN 62 Bridge
+set interfaces bridge br1 address '192.168.62.1/24'
+set interfaces bridge br1 mac '00:00:5e:00:01:02'
+set interfaces bridge br1 mtu '1450'
+set interfaces bridge br1 member interface eth2
+set interfaces bridge br1 member interface vxlan20
+
+# VLAN 63 Bridge
+set interfaces bridge br2 address '192.168.63.1/24'
+set interfaces bridge br2 mac '00:00:5e:00:01:03'
+set interfaces bridge br2 mtu '1450'
+set interfaces bridge br2 member interface eth3
+set interfaces bridge br2 member interface vxlan30
+
+#BGP EVPN
+set protocols bgp system-as '65001'
+set protocols bgp parameters router-id '10.253.14.209'
+
+# Neighbor Peering
+set protocols bgp neighbor 10.253.14.210 remote-as '65001'
+set protocols bgp neighbor 10.253.14.211 remote-as '65001'
+set protocols bgp neighbor 10.253.14.212 remote-as '65001'
+set protocols bgp neighbor 10.253.14.213 remote-as '65001'
+
+# EVPN Address Family
+set protocols bgp address-family l2vpn-evpn advertise-all-vni
+set protocols bgp address-family l2vpn-evpn vni 1000 advertise-default-gw
+set protocols bgp address-family l2vpn-evpn vni 2000 advertise-default-gw
+set protocols bgp address-family l2vpn-evpn vni 3000 advertise-default-gw
+
+# Activate EVPN for neighbors
+set protocols bgp neighbor 10.253.14.210 address-family l2vpn-evpn
+set protocols bgp neighbor 10.253.14.211 address-family l2vpn-evpn
+set protocols bgp neighbor 10.253.14.212 address-family l2vpn-evpn
+set protocols bgp neighbor 10.253.14.213 address-family l2vpn-evpn
+
+#infra set
+set interfaces ethernet eth1 description 'LAN-VLAN61'
+set interfaces ethernet eth2 description 'LAN-VLAN62'
+set interfaces ethernet eth3 description 'LAN-VLAN63'
+
+# Performance Tuning
+set interfaces ethernet eth0 offload gro
+set interfaces ethernet eth0 offload gso
+set interfaces ethernet eth0 offload sg
+set interfaces ethernet eth0 offload tso
+
+
